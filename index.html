@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AzimCall CRM</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            /* Палитра AzimCall */
+            --primary: #2563eb;       /* Яркий синий */
+            --primary-dark: #1e40af;
+            --bg-body: #f8fafc;       /* Светло-серый фон */
+            --bg-surface: #ffffff;
+            --text-main: #0f172a;     /* Почти черный */
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+            --purple: #8b5cf6;
+
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        * { box-sizing: border-box; outline: none; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Header --- */
+        header {
+            background: var(--bg-surface);
+            padding: 0.75rem 2rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow-sm);
+            z-index: 20;
+        }
+
+        .brand {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* --- Navigation --- */
+        nav {
+            background: var(--bg-surface);
+            padding: 0 2rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-list {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .nav-item {
+            padding: 1rem 0;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            border-bottom: 2px solid transparent;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .nav-item:hover { color: var(--primary); }
+        .nav-item.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        /* --- Layout --- */
+        main {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .section { display: none; }
+        .section.active { display: block; animation: fadeUp 0.3s ease; }
+
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- Search Bar --- */
+        .search-container {
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+        .search-input {
+            width: 100%;
+            max-width: 400px;
+            padding: 10px 15px 10px 40px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 18px;
+            height: 18px;
+            color: var(--text-muted);
+        }
+
+        /* --- Forms --- */
+        .card {
+            background: var(--bg-surface);
+            border-radius: 10px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1.2rem;
+            align-items: end;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.4rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 0.6rem 0.8rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            transition: 0.2s;
+            background: #fcfcfc;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            background: white;
+        }
+
+        /* --- Buttons --- */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 0.6rem 1.2rem;
+            border-radius: 6px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border: none;
+            transition: 0.2s;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { opacity: 0.9; }
+
+        .btn-danger { background: white; border: 1px solid var(--danger); color: var(--danger); }
+        .btn-danger:hover { background: #fef2f2; }
+
+        .btn-icon { padding: 6px; background: transparent; color: var(--text-muted); }
+        .btn-icon:hover { color: var(--primary); background: #eff6ff; border-radius: 4px; }
+        .btn-icon.delete:hover { color: var(--danger); background: #fef2f2; }
+
+        /* --- Tables --- */
+        .table-wrap {
+            background: var(--bg-surface);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        
+        th {
+            background: #f1f5f9;
+            text-align: left;
+            padding: 1rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        td { padding: 1rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: #f8fafc; }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        /* --- Kanban --- */
+        .kanban-board {
+            display: flex;
+            gap: 1rem;
+            height: calc(100vh - 200px);
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+
+        .kanban-col {
+            flex: 1;
+            min-width: 280px;
+            background: #f1f5f9;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--border);
+        }
+
+        .kanban-header {
+            padding: 1rem;
+            font-weight: 600;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .kanban-items {
+            flex: 1;
+            padding: 0.8rem;
+            overflow-y: auto;
+        }
+
+        .kanban-card {
+            background: white;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 0.8rem;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            cursor: grab;
+            border-left: 4px solid transparent;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .kanban-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .kanban-card:active { cursor: grabbing; }
+        
+        .kanban-card h4 { margin: 0 0 0.5rem 0; font-size: 0.95rem; color: var(--text-main); }
+        .kanban-card p { margin: 0 0 0.3rem 0; font-size: 0.85rem; color: var(--text-muted); display: flex; align-items: center; gap: 5px; }
+
+        /* Цвета бордеров карточек */
+        .border-new { border-left-color: var(--info); }
+        .border-processed { border-left-color: var(--warning); }
+        .border-audit { border-left-color: var(--purple); }
+        .border-bought { border-left-color: var(--success); }
+        .border-notbought { border-left-color: var(--danger); }
+        .border-keep { border-left-color: var(--success); }
+        .border-delete { border-left-color: var(--danger); }
+
+        .drag-over { background: #e2e8f0; border-style: dashed; border-color: #94a3b8; }
+
+        /* Стили для иконок */
+        .icon { width: 16px; height: 16px; display: inline-block; vertical-align: middle; }
+        .icon-lg { width: 20px; height: 20px; }
+
+        /* Уведомление */
+        #toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: var(--text-main);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            display: none;
+            font-size: 0.9rem;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <svg class="icon-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+            AzimCall
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-success" onclick="exportData()">
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Экспорт Excel
+            </button>
+            <button class="btn btn-danger" onclick="clearData()">
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            </button>
+        </div>
+    </header>
+
+    <nav>
+        <ul class="nav-list">
+            <li class="nav-item active" onclick="switchTab('tab-existing', this)">
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                Существующие
+            </li>
+            <li class="nav-item" onclick="switchTab('tab-new', this)">
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path></svg>
+                Новые
+            </li>
+            <li class="nav-item" onclick="switchTab('tab-kanban-existing', this)">
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"></path></svg>
+                Доска (Сущ.)
+            </li>
+            <li class="nav-item" onclick="switchTab('tab-kanban-new', this)">
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                Доска (Новые)
+            </li>
+        </ul>
+    </nav>
+
+    <main>
+        <div class="search-container" id="global-search">
+            <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            <input type="text" class="search-input" placeholder="Поиск по имени, телефону или организации..." onkeyup="filterData(this.value)">
+        </div>
+
+        <div id="tab-existing" class="section active">
+            <div class="card">
+                <input type="hidden" id="ex-id">
+                <div class="form-grid">
+                    <div class="form-group"><label>Организация</label><input type="text" id="ex-org"></div>
+                    <div class="form-group"><label>Телефон (любой формат)</label><input type="text" id="ex-phone" placeholder="Например: 92 777 00 00"></div>
+                    <div class="form-group"><label>Контрагент</label><input type="text" id="ex-agent"></div>
+                    <div class="form-group"><label>Действует</label>
+                        <select id="ex-active">
+                            <option value="Да">Да</option>
+                            <option value="Нет">Нет</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Причина (если не исп.)</label><input type="text" id="ex-reason"></div>
+                    <div class="form-group"><label>Что улучшить</label><input type="text" id="ex-improve"></div>
+                    <div class="form-group"><label>Итог</label>
+                        <select id="ex-result">
+                            <option value="Не удалять">Не удалять</option>
+                            <option value="Удалить">Удалить</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <button class="btn btn-primary" style="width:100%" onclick="saveExisting()">
+                            <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                            Сохранить
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th width="25%">Организация</th>
+                            <th>Телефон</th>
+                            <th>Контрагент</th>
+                            <th>Действует</th>
+                            <th>Итог</th>
+                            <th align="right">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="existing-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="tab-new" class="section">
+            <div class="card">
+                <input type="hidden" id="new-id">
+                <div class="form-grid">
+                    <div class="form-group"><label>ФИО</label><input type="text" id="new-name"></div>
+                    <div class="form-group"><label>Компания</label><input type="text" id="new-company"></div>
+                    <div class="form-group"><label>Телефон</label><input type="text" id="new-phone" placeholder="Без маски"></div>
+                    <div class="form-group"><label>Статус</label>
+                        <select id="new-status">
+                            <option value="Новые">Новые</option>
+                            <option value="Обработаны">Обработаны</option>
+                            <option value="Провести аудит">Провести аудит</option>
+                            <option value="Купил">Купил</option>
+                            <option value="Не купил">Не купил</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <button class="btn btn-primary" style="width:100%" onclick="saveNew()">
+                            <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                            Сохранить
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th width="25%">ФИО</th>
+                            <th>Компания</th>
+                            <th>Телефон</th>
+                            <th>Статус</th>
+                            <th align="right">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="new-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="tab-kanban-existing" class="section">
+            <div class="kanban-board">
+                <div class="kanban-col" ondrop="drop(event, 'existing', 'Не удалять')" ondragover="allowDrop(event)">
+                    <div class="kanban-header">
+                        <span style="color:var(--success)">Не удалять</span>
+                        <span class="badge" id="count-ex-keep" style="background:var(--success); color:white">0</span>
+                    </div>
+                    <div id="k-ex-keep" class="kanban-items"></div>
+                </div>
+                <div class="kanban-col" ondrop="drop(event, 'existing', 'Удалить')" ondragover="allowDrop(event)">
+                    <div class="kanban-header">
+                        <span style="color:var(--danger)">Удалить</span>
+                        <span class="badge" id="count-ex-del" style="background:var(--danger); color:white">0</span>
+                    </div>
+                    <div id="k-ex-del" class="kanban-items"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-kanban-new" class="section">
+            <div class="kanban-board">
+                <div class="kanban-col" ondrop="drop(event, 'new', 'Новые')" ondragover="allowDrop(event)">
+                    <div class="kanban-header">Новые</div>
+                    <div id="k-new-1" class="kanban-items"></div>
+                </div>
+                <div class="kanban-col" ondrop="drop(event, 'new', 'Обработаны')" ondragover="allowDrop(event)">
+                    <div class="kanban-header">Обработаны</div>
+                    <div id="k-new-2" class="kanban-items"></div>
+                </div>
+                <div class="kanban-col" ondrop="drop(event, 'new', 'Провести аудит')" ondragover="allowDrop(event)">
+                    <div class="kanban-header" style="color:var(--purple)">Провести аудит</div>
+                    <div id="k-new-3" class="kanban-items"></div>
+                </div>
+                <div class="kanban-col" ondrop="drop(event, 'new', 'Купил')" ondragover="allowDrop(event)">
+                    <div class="kanban-header" style="color:var(--success)">Купил</div>
+                    <div id="k-new-4" class="kanban-items"></div>
+                </div>
+                <div class="kanban-col" ondrop="drop(event, 'new', 'Не купил')" ondragover="allowDrop(event)">
+                    <div class="kanban-header" style="color:var(--danger)">Не купил</div>
+                    <div id="k-new-5" class="kanban-items"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="toast">Сохранено!</div>
+
+    <script>
+        // --- Data ---
+        let existingClients = JSON.parse(localStorage.getItem('ac_existing')) || [];
+        let newClients = JSON.parse(localStorage.getItem('ac_new')) || [];
+
+        // --- Save & Toast ---
+        function save() {
+            localStorage.setItem('ac_existing', JSON.stringify(existingClients));
+            localStorage.setItem('ac_new', JSON.stringify(newClients));
+            render();
+            const t = document.getElementById('toast');
+            t.style.display = 'block';
+            setTimeout(() => t.style.display = 'none', 2000);
+        }
+
+        function clearData() {
+            if(confirm('Удалить вообще все данные из CRM?')) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        // --- Navigation ---
+        function switchTab(id, el) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            el.classList.add('active');
+            // Hide search on kanban to save space or keep it based on preference
+            const search = document.getElementById('global-search');
+            search.style.display = id.includes('kanban') ? 'none' : 'block';
+            render();
+        }
+
+        // --- CRUD Existing ---
+        function saveExisting() {
+            const id = document.getElementById('ex-id').value;
+            const obj = {
+                id: id ? parseInt(id) : Date.now(),
+                org: document.getElementById('ex-org').value,
+                phone: document.getElementById('ex-phone').value,
+                agent: document.getElementById('ex-agent').value,
+                active: document.getElementById('ex-active').value,
+                reason: document.getElementById('ex-reason').value,
+                improve: document.getElementById('ex-improve').value,
+                result: document.getElementById('ex-result').value,
+            };
+            if(!obj.org) return alert('Нужно название организации');
+
+            if(id) {
+                const idx = existingClients.findIndex(x => x.id == id);
+                existingClients[idx] = obj;
+            } else {
+                existingClients.push(obj);
+            }
+            document.getElementById('ex-id').value = '';
+            document.querySelectorAll('#tab-existing input').forEach(i => i.value = '');
+            save();
+        }
+
+        function editEx(id) {
+            const c = existingClients.find(x => x.id == id);
+            document.getElementById('ex-id').value = c.id;
+            document.getElementById('ex-org').value = c.org;
+            document.getElementById('ex-phone').value = c.phone;
+            document.getElementById('ex-agent').value = c.agent;
+            document.getElementById('ex-active').value = c.active;
+            document.getElementById('ex-reason').value = c.reason;
+            document.getElementById('ex-improve').value = c.improve;
+            document.getElementById('ex-result').value = c.result;
+            switchTab('tab-existing', document.querySelectorAll('.nav-item')[0]);
+        }
+
+        function delEx(id) {
+            if(confirm('Удалить?')) {
+                existingClients = existingClients.filter(x => x.id != id);
+                save();
+            }
+        }
+
+        // --- CRUD New ---
+        function saveNew() {
+            const id = document.getElementById('new-id').value;
+            const obj = {
+                id: id ? parseInt(id) : Date.now(),
+                name: document.getElementById('new-name').value,
+                company: document.getElementById('new-company').value,
+                phone: document.getElementById('new-phone').value,
+                status: document.getElementById('new-status').value
+            };
+            if(!obj.name) return alert('Нужно имя');
+
+            if(id) {
+                const idx = newClients.findIndex(x => x.id == id);
+                newClients[idx] = obj;
+            } else {
+                newClients.push(obj);
+            }
+            document.getElementById('new-id').value = '';
+            document.querySelectorAll('#tab-new input').forEach(i => i.value = '');
+            save();
+        }
+
+        function editNew(id) {
+            const c = newClients.find(x => x.id == id);
+            document.getElementById('new-id').value = c.id;
+            document.getElementById('new-name').value = c.name;
+            document.getElementById('new-company').value = c.company;
+            document.getElementById('new-phone').value = c.phone;
+            document.getElementById('new-status').value = c.status;
+            switchTab('tab-new', document.querySelectorAll('.nav-item')[1]);
+        }
+
+        function delNew(id) {
+            if(confirm('Удалить?')) {
+                newClients = newClients.filter(x => x.id != id);
+                save();
+            }
+        }
+
+        // --- Render ---
+        function render() {
+            // Existing Table
+            const tbEx = document.getElementById('existing-tbody');
+            tbEx.innerHTML = '';
+            existingClients.forEach(c => {
+                const badge = c.result === 'Не удалять' 
+                    ? `<span class="badge" style="background:#dcfce7; color:#166534">Активен</span>` 
+                    : `<span class="badge" style="background:#fee2e2; color:#991b1b">Удалить</span>`;
+                
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${c.org}</strong></td>
+                    <td><a href="tel:${c.phone}" style="color:var(--primary); text-decoration:none">${c.phone}</a></td>
+                    <td>${c.agent}</td>
+                    <td>${c.active}</td>
+                    <td>${badge}</td>
+                    <td align="right">
+                        <button class="btn btn-icon" onclick="editEx(${c.id})"><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg></button>
+                        <button class="btn btn-icon delete" onclick="delEx(${c.id})"><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+                    </td>
+                `;
+                tbEx.appendChild(tr);
+            });
+
+            // New Table
+            const tbNew = document.getElementById('new-tbody');
+            tbNew.innerHTML = '';
+            newClients.forEach(c => {
+                let col = '#e2e8f0'; let txt = '#334155';
+                if(c.status === 'Купил') { col = '#dcfce7'; txt='#166534'; }
+                if(c.status === 'Не купил') { col = '#fee2e2'; txt='#991b1b'; }
+                if(c.status === 'Провести аудит') { col = '#f3e8ff'; txt='#6b21a8'; }
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${c.name}</strong></td>
+                    <td>${c.company}</td>
+                    <td><a href="tel:${c.phone}" style="color:var(--primary); text-decoration:none">${c.phone}</a></td>
+                    <td><span class="badge" style="background:${col}; color:${txt}">${c.status}</span></td>
+                    <td align="right">
+                        <button class="btn btn-icon" onclick="editNew(${c.id})"><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg></button>
+                        <button class="btn btn-icon delete" onclick="delNew(${c.id})"><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+                    </td>
+                `;
+                tbNew.appendChild(tr);
+            });
+
+            // Kanban Existing
+            renderKanbanCol('k-ex-keep', existingClients.filter(c => c.result === 'Не удалять'), 'border-keep', 'existing');
+            renderKanbanCol('k-ex-del', existingClients.filter(c => c.result === 'Удалить'), 'border-delete', 'existing');
+            document.getElementById('count-ex-keep').innerText = existingClients.filter(c => c.result === 'Не удалять').length;
+            document.getElementById('count-ex-del').innerText = existingClients.filter(c => c.result === 'Удалить').length;
+
+            // Kanban New (5 columns)
+            renderKanbanCol('k-new-1', newClients.filter(c => c.status === 'Новые'), 'border-new', 'new');
+            renderKanbanCol('k-new-2', newClients.filter(c => c.status === 'Обработаны'), 'border-processed', 'new');
+            renderKanbanCol('k-new-3', newClients.filter(c => c.status === 'Провести аудит'), 'border-audit', 'new');
+            renderKanbanCol('k-new-4', newClients.filter(c => c.status === 'Купил'), 'border-bought', 'new');
+            renderKanbanCol('k-new-5', newClients.filter(c => c.status === 'Не купил'), 'border-notbought', 'new');
+        }
+
+        function renderKanbanCol(elId, items, borderClass, type) {
+            const el = document.getElementById(elId);
+            el.innerHTML = '';
+            items.forEach(c => {
+                const div = document.createElement('div');
+                div.className = `kanban-card ${borderClass}`;
+                div.draggable = true;
+                div.ondragstart = (e) => {
+                    e.dataTransfer.setData('id', c.id);
+                    e.dataTransfer.setData('type', type);
+                };
+                div.ondblclick = () => type === 'existing' ? editEx(c.id) : editNew(c.id);
+                
+                const title = type === 'existing' ? c.org : c.name;
+                const sub = type === 'existing' ? c.agent : c.company;
+                
+                div.innerHTML = `
+                    <h4>${title}</h4>
+                    <p><svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg> ${c.phone}</p>
+                    ${sub ? `<p><small>${sub}</small></p>` : ''}
+                `;
+                el.appendChild(div);
+            });
+        }
+
+        // --- Drag & Drop ---
+        function allowDrop(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+        function drop(e, targetType, targetStatus) {
+            e.preventDefault();
+            document.querySelectorAll('.kanban-col').forEach(c => c.classList.remove('drag-over'));
+            
+            const id = parseInt(e.dataTransfer.getData('id'));
+            const type = e.dataTransfer.getData('type');
+
+            if(type !== targetType) return;
+
+            if(type === 'existing') {
+                const i = existingClients.findIndex(c => c.id === id);
+                if(i > -1) existingClients[i].result = targetStatus;
+            } else {
+                const i = newClients.findIndex(c => c.id === id);
+                if(i > -1) newClients[i].status = targetStatus;
+            }
+            save();
+        }
+
+        // --- Filter ---
+        function filterData(val) {
+            val = val.toLowerCase();
+            const activeTab = document.querySelector('.section.active').id;
+            let tbodyId = activeTab === 'tab-existing' ? 'existing-tbody' : 'new-tbody';
+            
+            // Если мы в канбане, поиск не работает визуально (или можно сделать сложнее), пока просто игнорим или переключаем
+            if(activeTab.includes('kanban')) return;
+
+            const rows = document.getElementById(tbodyId).getElementsByTagName('tr');
+            for(let r of rows) {
+                r.style.display = r.innerText.toLowerCase().includes(val) ? '' : 'none';
+            }
+        }
+
+        // --- Export to Excel with proper formatting ---
+        function exportData() {
+            const wb = XLSX.utils.book_new();
+            
+            // Helper function to create worksheet with proper formatting
+            function createFormattedSheet(data, headers, colWidths, sheetName) {
+                const ws = XLSX.utils.json_to_sheet(data, { header: headers });
+                
+                // Apply column widths
+                if (!ws['!cols']) ws['!cols'] = [];
+                colWidths.forEach((width, idx) => {
+                    if (!ws['!cols'][idx]) ws['!cols'][idx] = {};
+                    ws['!cols'][idx].width = width;
+                });
+                
+                // Enable text wrapping for all cells
+                const range = XLSX.utils.decode_range(ws['!ref']);
+                for (let R = range.s.r; R <= range.e.r; ++R) {
+                    for (let C = range.s.c; C <= range.e.c; ++C) {
+                        const cell_address = { c: C, r: R };
+                        const cell_ref = XLSX.utils.encode_cell(cell_address);
+                        if (!ws[cell_ref]) continue;
+                        
+                        if (!ws[cell_ref].s) ws[cell_ref].s = {};
+                        ws[cell_ref].s.alignment = ws[cell_ref].s.alignment || {};
+                        ws[cell_ref].s.alignment.wrapText = true;
+                        ws[cell_ref].s.alignment.vertical = 'top';
+                        
+                        // Style header row
+                        if (R === 0) {
+                            ws[cell_ref].s = {
+                                font: { bold: true, color: { rgb: "FFFFFF" } },
+                                fill: { fgColor: { rgb: "2563EB" } },
+                                alignment: { wrapText: true, vertical: 'center', horizontal: 'center' }
+                            };
+                        }
+                    }
+                }
+                
+                return ws;
+            }
+
+            // Лист 1: Существующие клиенты (формат таблицы, поля из UI)
+            const exHeaders = ["Организация", "Телефон", "Контрагент", "Действует", "Причина отказа", "Улучшение", "Итог"];
+            const exData = existingClients.map(c => ({
+                "Организация": c.org,
+                "Телефон": c.phone,
+                "Контрагент": c.agent,
+                "Действует": c.active,
+                "Причина отказа": c.reason || "",
+                "Улучшение": c.improve || "",
+                "Итог": c.result
+            }));
+            
+            const exColWidths = [40, 25, 30, 15, 40, 40, 15];
+            const ws1 = createFormattedSheet(exData, exHeaders, exColWidths, "Существующие клиенты");
+            XLSX.utils.book_append_sheet(wb, ws1, "Существующие клиенты");
+
+            // Лист 2: Новые клиенты
+            const newHeaders = ["ФИО", "Компания", "Телефон", "Статус"];
+            const newData = newClients.map(c => ({
+                "ФИО": c.name,
+                "Компания": c.company,
+                "Телефон": c.phone,
+                "Статус": c.status
+            }));
+            
+            const newColWidths = [30, 40, 25, 20];
+            const ws2 = createFormattedSheet(newData, newHeaders, newColWidths, "Новые клиенты");
+            XLSX.utils.book_append_sheet(wb, ws2, "Новые клиенты");
+
+            // Лист 3: Сводная таблица (общая статистика)
+            const statsData = [
+                { "Категория": "Всего существующих клиентов", "Количество": existingClients.length },
+                { "Категория": "Клиентов на удаление", "Количество": existingClients.filter(c => c.result === 'Удалить').length },
+                { "Категория": "Активных клиентов", "Количество": existingClients.filter(c => c.result === 'Не удалять').length },
+                { "Категория": "", "Количество": "" },
+                { "Категория": "Всего новых клиентов", "Количество": newClients.length },
+                { "Категория": "Новые (ожидание)", "Количество": newClients.filter(c => c.status === 'Новые').length },
+                { "Категория": "Обработаны", "Количество": newClients.filter(c => c.status === 'Обработаны').length },
+                { "Категория": "На аудите", "Количество": newClients.filter(c => c.status === 'Провести аудит').length },
+                { "Категория": "Купили", "Количество": newClients.filter(c => c.status === 'Купил').length },
+                { "Категория": "Не купили", "Количество": newClients.filter(c => c.status === 'Не купил').length }
+            ];
+            
+            const statsWs = XLSX.utils.json_to_sheet(statsData);
+            statsWs['!cols'] = [{width: 40}, {width: 15}];
+            XLSX.utils.book_append_sheet(wb, statsWs, "Статистика");
+
+            // Добавляем автофильтр для заголовков
+            ws1['!autofilter'] = { ref: "A1:G1" };
+            ws2['!autofilter'] = { ref: "A1:D1" };
+
+            // Устанавливаем ориентацию страницы и поля
+            ws1['!pageSetup'] = { orientation: 'landscape', fitToPage: true };
+            ws2['!pageSetup'] = { orientation: 'landscape', fitToPage: true };
+
+            // Генерируем имя файла с датой
+            const today = new Date();
+            const dateStr = today.toISOString().split('T')[0];
+            const fileName = `AzimCall_CRM_${dateStr}.xlsx`;
+            
+            XLSX.writeFile(wb, fileName);
+        }
+
+        render();
+    </script>
+</body>
+</html>
